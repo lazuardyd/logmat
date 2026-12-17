@@ -1,9 +1,10 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>LOGIC CLASH: Susun Bukti</title>
+<title>LOGIC CLASH: Himpunan</title>
 <style>
   :root{
     --bg-0:#0c0e1a;
@@ -392,6 +393,39 @@
     .formula.thm{ font-size:18px; padding:14px; }
     .slot, .chip{ font-size:15px; }
   }
+
+  /* ---------- jenis soal lain: pilihan, isian, rakit ---------- */
+  .formula.thm{ white-space:pre-line; }
+  .qtag{ flex:1; min-width:0; padding-right:12px; line-height:2; }
+  .timer-ring{ flex-shrink:0; }
+  .opts{ display:flex; flex-direction:column; gap:10px; margin-bottom:18px; }
+  .opt{ display:flex; align-items:flex-start; gap:12px; text-align:left; font-family:var(--font-display); font-size:18px; font-weight:600; line-height:1.4; padding:14px 16px; border-radius:12px; border:2px solid var(--line); background:var(--bg-1); color:var(--ink); cursor:pointer; transition:transform .12s ease, border-color .15s, background .15s; -webkit-tap-highlight-color:transparent; }
+  .opt:hover:not(:disabled){ transform:translateY(-2px); border-color:var(--cyan); }
+  .opt .k{ font-family:var(--font-mono); font-weight:700; font-size:13px; min-width:28px; height:28px; border-radius:8px; background:rgba(62,230,224,.12); color:var(--cyan); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .opt .t{ padding-top:2px; }
+  .opt.sel{ border-color:var(--amber); background:rgba(255,184,51,.10); }
+  .opt.sel .k{ background:var(--amber); color:#1a1206; }
+  .opt:disabled{ cursor:default; transform:none; color:var(--ink); }
+  .opt.ok{ border-color:var(--true-c); background:rgba(62,230,160,.12); }
+  .opt.ok .k{ background:var(--true-c); color:#07130e; }
+  .opt.bad{ border-color:var(--false-c); background:rgba(255,93,122,.12); }
+  .opt.bad .k{ background:var(--false-c); color:#1a060b; }
+  .opt.miss{ border-color:var(--true-c); border-style:dashed; background:rgba(62,230,160,.06); }
+  .elems{ display:grid; grid-template-columns:repeat(auto-fill, minmax(62px, 1fr)); gap:10px; margin-bottom:16px; }
+  .elem{ font-family:var(--font-mono); font-size:20px; font-weight:700; padding:14px 0; border-radius:12px; border:2px solid var(--line); background:var(--bg-1); color:var(--ink); cursor:pointer; transition:transform .12s ease, border-color .15s; -webkit-tap-highlight-color:transparent; }
+  .elem:hover:not(:disabled){ transform:translateY(-2px); border-color:var(--cyan); }
+  .elem.sel{ border-color:var(--amber); background:rgba(255,184,51,.14); color:var(--amber); }
+  .elem:disabled{ cursor:default; transform:none; }
+  .elem.ok{ border-color:var(--true-c); background:rgba(62,230,160,.14); color:var(--true-c); }
+  .elem.bad{ border-color:var(--false-c); background:rgba(255,93,122,.14); color:var(--false-c); }
+  .elem.miss{ border-color:var(--true-c); border-style:dashed; color:var(--true-c); background:transparent; }
+  .fill-box{ width:100%; font-family:var(--font-mono); font-size:22px; padding:16px; border-radius:12px; border:2px solid var(--line); background:var(--bg-0); color:var(--ink); margin-bottom:16px; outline:none; }
+  .fill-box:focus{ border-color:var(--cyan); }
+  .fill-box.ok{ border-color:var(--true-c); color:var(--true-c); }
+  .fill-box.bad{ border-color:var(--false-c); color:var(--false-c); }
+  .alt-actions{ display:flex; gap:12px; justify-content:flex-end; align-items:center; flex-wrap:wrap; }
+  .sel-count{ font-family:var(--font-mono); font-size:12px; letter-spacing:.08em; color:var(--ink-dim); margin-right:auto; }
+  @media (max-width:420px){ .opt{ font-size:16px; } .elem{ font-size:18px; } }
 </style>
 </head>
 <body>
@@ -411,7 +445,7 @@
     <div class="hud">
       <div class="hud-stats">
         <div class="stat"><div class="num" id="stat-score">0</div><div class="lbl">TEPAT</div></div>
-        <div class="stat"><div class="num" id="stat-done">0/20</div><div class="lbl">TERJAWAB</div></div>
+        <div class="stat"><div class="num" id="stat-done">0/30</div><div class="lbl">TERJAWAB</div></div>
       </div>
     </div>
     <div class="board-hint">Pilih satu kartu. <b>Isinya misteri</b> — baru ketahuan setelah kartu dibuka!</div>
@@ -442,6 +476,7 @@
       <div class="prompt" id="qprompt">Tentukan nilai kebenaran dari pernyataan berikut:</div>
       <div class="formula thm" id="qformula"></div>
 
+      <div id="order-wrap">
       <div class="order-lbl"><span>SUSUNAN BUKTIMU</span><b id="order-count">0/0</b></div>
       <ol class="slots" id="slots"></ol>
 
@@ -453,6 +488,9 @@
           <button class="check-btn" id="btn-check" onclick="answer('submit')" disabled>PERIKSA URUTAN ✓</button>
         </div>
       </div>
+
+      </div>
+      <div id="alt-wrap" class="hidden"></div>
 
       <div class="feedback" id="feedback">
         <span class="verdict" id="verdict-txt"></span>
@@ -472,7 +510,7 @@
   <div class="screen" id="screen-end">
     <div class="card center-txt">
       <span class="rank-badge" id="end-rank">◆ HASIL ◆</span>
-      <div class="score-big"><span id="end-score">0</span><span id="end-max">/20 benar</span></div>
+      <div class="score-big"><span id="end-score">0</span><span id="end-max">/30 benar</span></div>
       <p class="lead" id="end-msg">Memuat hasil...</p>
       <button class="retry-btn" id="btn-retry" onclick="restart()">MAIN LAGI ↻</button>
     </div>
@@ -511,7 +549,7 @@ const CONFIG = {
 };
 
 // Soal bawaan (dipakai jika SHEET_CSV_URL kosong atau Sheet gagal dimuat)
-const DEFAULT_ROWS = [{"level": "Dasar", "poin": 10, "hadiah": "", "waktu": 60, "keterangan": "Membentuk Kontraposisi", "teorema": "Jika n ganjil, maka n + 1 genap.", "petunjuk": "Urutkan langkah untuk membentuk kontraposisinya:", "langkah1": "Tentukan p: n ganjil, dan q: n + 1 genap", "langkah2": "Negasikan keduanya: ¬p = n genap, ¬q = n + 1 ganjil", "langkah3": "Tukar posisi menjadi bentuk \"jika ¬q maka ¬p\"", "langkah4": "Kontraposisi: Jika n + 1 ganjil, maka n genap", "langkah5": "", "langkah6": "", "langkah7": "", "langkah8": "", "penjelasan": "Kontraposisi dibentuk dengan **menegasikan** p dan q, lalu **menukar** posisinya."}, {"level": "Dasar", "poin": 10, "hadiah": "", "waktu": 60, "keterangan": "Membentuk Kontraposisi", "teorema": "Jika n² ganjil, maka n ganjil.", "petunjuk": "Urutkan langkah untuk membentuk kontraposisinya:", "langkah1": "Tentukan p: n² ganjil, dan q: n ganjil", "langkah2": "Negasikan keduanya: ¬p = n² genap, ¬q = n genap", "langkah3": "Tukar posisi menjadi bentuk \"jika ¬q maka ¬p\"", "langkah4": "Kontraposisi: Jika n genap, maka n² genap", "langkah5": "", "langkah6": "", "langkah7": "", "langkah8": "", "penjelasan": "Hati-hati: \"jika n ganjil, maka n² ganjil\" adalah **konvers**, bukan kontraposisi."}, {"level": "Dasar", "poin": 10, "hadiah": "", "waktu": 60, "keterangan": "Bukti Langsung", "teorema": "Jika a genap dan b bilangan bulat, maka ab genap.", "petunjuk": "", "langkah1": "Ambil sembarang bilangan bulat a dan b", "langkah2": "Misalkan a genap, maka a = 2k untuk suatu bilangan bulat k", "langkah3": "ab = (2k)b = 2(kb)", "langkah4": "kb bulat, karena hasil kali dua bilangan bulat", "langkah5": "Jadi ab genap ■", "langkah6": "", "langkah7": "", "langkah8": "", "penjelasan": "Cukup **satu faktor** yang genap agar hasil kalinya genap; b tidak perlu diketahui genap atau ganjil."}, {"level": "Menengah", "poin": 20, "hadiah": "", "waktu": 90, "keterangan": "Kontraposisi", "teorema": "Jika n² ganjil, maka n ganjil.", "petunjuk": "", "langkah1": "Kontraposisinya: jika n genap, maka n² genap", "langkah2": "Misalkan n genap", "langkah3": "Maka n = 2k, untuk suatu bilangan bulat k", "langkah4": "n² = (2k)² = 4k² = 2(2k²)", "langkah5": "2k² adalah bilangan bulat", "langkah6": "Jadi n² genap, teorema terbukti ■", "langkah7": "", "langkah8": "", "penjelasan": "Bukti langsung buntu di n = √(2k + 1), sehingga dipakai **kontraposisi**."}, {"level": "Menengah", "poin": 20, "hadiah": "", "waktu": 90, "keterangan": "Bukti Langsung", "teorema": "Jika n genap, maka n² + 3n genap.", "petunjuk": "", "langkah1": "Ambil sembarang bilangan bulat n", "langkah2": "Misalkan n genap, maka n = 2k untuk suatu bilangan bulat k", "langkah3": "n² + 3n = (2k)² + 3(2k)", "langkah4": "n² + 3n = 4k² + 6k", "langkah5": "n² + 3n = 2(2k² + 3k), dengan 2k² + 3k bulat", "langkah6": "Jadi n² + 3n genap ■", "langkah7": "", "langkah8": "", "penjelasan": "Pola bukti langsung: **ambil sembarang → definisi → aljabar → cocokkan ke definisi → simpulkan**."}, {"level": "Menengah", "poin": 20, "hadiah": "", "waktu": 90, "keterangan": "Bukti Langsung", "teorema": "Jika n ganjil, maka n² + n genap.", "petunjuk": "", "langkah1": "Ambil sembarang bilangan bulat n", "langkah2": "Misalkan n ganjil, maka n = 2k + 1 untuk suatu bilangan bulat k", "langkah3": "n² + n = (4k² + 4k + 1) + (2k + 1)", "langkah4": "n² + n = 4k² + 6k + 2", "langkah5": "n² + n = 2(2k² + 3k + 1), dengan 2k² + 3k + 1 bulat", "langkah6": "Jadi n² + n genap ■", "langkah7": "", "langkah8": "", "penjelasan": "Kunci akhirnya: angka 2 bisa dikeluarkan sebagai faktor dan isi kurungnya **bilangan bulat**."}, {"level": "Menengah", "poin": 20, "hadiah": "", "waktu": 90, "keterangan": "Bukti Langsung", "teorema": "Selisih dua bilangan rasional adalah bilangan rasional.", "petunjuk": "", "langkah1": "Misalkan q dan r adalah dua bilangan rasional", "langkah2": "Maka q = a/b dan r = c/d, dengan a, b, c, d bulat serta b, d ≠ 0", "langkah3": "q − r = a/b − c/d = (ad − bc)/bd", "langkah4": "ad − bc dan bd bulat, serta bd ≠ 0 karena b ≠ 0 dan d ≠ 0", "langkah5": "Jadi q − r rasional ■", "langkah6": "", "langkah7": "", "langkah8": "", "penjelasan": "Jangan lupa menunjukkan **penyebut ≠ 0**, karena itu syarat definisi bilangan rasional."}, {"level": "Sulit", "poin": 30, "hadiah": "", "waktu": 120, "keterangan": "Kontraposisi", "teorema": "Jika n³ genap, maka n genap.", "petunjuk": "", "langkah1": "Kontraposisinya: jika n ganjil, maka n³ ganjil", "langkah2": "Misalkan n ganjil, maka n = 2k + 1 untuk suatu bilangan bulat k", "langkah3": "n³ = (2k + 1)³ = 8k³ + 12k² + 6k + 1", "langkah4": "n³ = 2(4k³ + 6k² + 3k) + 1, dengan 4k³ + 6k² + 3k bulat", "langkah5": "Jadi n³ ganjil, teorema terbukti ■", "langkah6": "", "langkah7": "", "langkah8": "", "penjelasan": "Kontraposisi dipakai karena lebih mudah mulai dari **n** daripada membongkar n³."}, {"level": "Sulit", "poin": 30, "hadiah": "", "waktu": 120, "keterangan": "Kontraposisi", "teorema": "Jika 7n + 4 ganjil, maka n ganjil.", "petunjuk": "", "langkah1": "Kontraposisinya: jika n genap, maka 7n + 4 genap", "langkah2": "Misalkan n genap, maka n = 2k untuk suatu bilangan bulat k", "langkah3": "7n + 4 = 7(2k) + 4 = 14k + 4", "langkah4": "7n + 4 = 2(7k + 2), dengan 7k + 2 bulat", "langkah5": "Jadi 7n + 4 genap, teorema terbukti ■", "langkah6": "", "langkah7": "", "langkah8": "", "penjelasan": "Pola sama dengan Teorema 3.1 di slide (3n + 2 ganjil → n ganjil)."}, {"level": "Sulit", "poin": 30, "hadiah": "", "waktu": 120, "keterangan": "Kontraposisi", "teorema": "Jika a + b ganjil, maka a ganjil atau b ganjil.", "petunjuk": "", "langkah1": "Negasi \"a ganjil atau b ganjil\" adalah \"a genap dan b genap\" (De Morgan)", "langkah2": "Kontraposisinya: jika a genap dan b genap, maka a + b genap", "langkah3": "Misalkan a = 2k dan b = 2ℓ untuk suatu bilangan bulat k dan ℓ", "langkah4": "a + b = 2k + 2ℓ = 2(k + ℓ), dengan k + ℓ bulat", "langkah5": "Jadi a + b genap, teorema terbukti ■", "langkah6": "", "langkah7": "", "langkah8": "", "penjelasan": "Saat dinegasikan, **\"atau\" berubah menjadi \"dan\"** (hukum De Morgan)."}];
+const DEFAULT_ROWS = [{"level": "Dasar", "poin": 10, "hadiah": "", "waktu": 60, "keterangan": "Sifat Himpunan Bagian", "tipe": "multi", "teorema": "Pilih SEMUA pernyataan yang benar untuk himpunan sembarang A dan B.", "petunjuk": "Pilih SEMUA jawaban yang benar (bisa lebih dari satu):", "jawaban": "1,2,4,6", "acak": "tidak", "penjelasan": "Benar: **A**, **B**, **D**, dan **F**. C salah karena gabungan bisa lebih besar dari A. E salah karena B tidak selalu bagian dari A ∩ B.", "opsi": "A ∩ B ⊆ A;;A ⊆ A ∪ B;;A ∪ B ⊆ A;;A ∖ B ⊆ A;;B ⊆ A ∩ B;;A ∩ B ⊆ A ∪ B"}, {"level": "Dasar", "poin": 10, "hadiah": "", "waktu": 60, "keterangan": "Produk Kartesius", "tipe": "multi", "teorema": "Diketahui A = {1, 3} dan B = {1, 2}. Pilih SEMUA pasangan terurut yang merupakan anggota A × B.", "petunjuk": "Pilih SEMUA jawaban yang benar (bisa lebih dari satu):", "jawaban": "1,2,3,5", "acak": "tidak", "penjelasan": "Komponen pertama harus dari A dan komponen kedua dari B. Benar: **A** (1, 1), **B** (1, 2), **C** (3, 1), dan **E** (3, 2), jadi A × B punya |A| · |B| = 4 anggota. D dan F salah karena 2 ∉ A.", "opsi": "(1, 1);;(1, 2);;(3, 1);;(2, 1);;(3, 2);;(2, 3)"}, {"level": "Dasar", "poin": 10, "hadiah": "", "waktu": 60, "keterangan": "Operasi Himpunan", "tipe": "rakit", "teorema": "Diketahui S = {1, 2, …, 8}, A = {1, 2, 3, 4}, dan B = {3, 4, 5, 6}. Tentukan A ⊕ B.", "petunjuk": "Ketuk semua anggota yang termasuk dalam hasilnya:", "jawaban": "1,2,5,6", "acak": "", "penjelasan": "A ⊕ B berisi anggota yang ada di **salah satu** himpunan saja: (A ∖ B) ∪ (B ∖ A) = {1, 2} ∪ {5, 6}. Angka 3 dan 4 ada di keduanya, sedangkan 7 dan 8 tidak ada di keduanya.", "opsi": "1,2,3,4,5,6,7,8"}, {"level": "Dasar", "poin": 10, "hadiah": "", "waktu": 60, "keterangan": "Operasi Himpunan", "tipe": "rakit", "teorema": "Diketahui S = {1, 2, …, 10}, A = {1, 2, 3, 4, 5, 6}, dan B = {4, 5, 6, 7, 8}. Tentukan A ∩ Bᶜ.", "petunjuk": "Ketuk semua anggota yang termasuk dalam hasilnya:", "jawaban": "1,2,3", "acak": "", "penjelasan": "Bᶜ = {1, 2, 3, 9, 10}. Irisannya dengan A adalah {1, 2, 3}, yang sama dengan A ∖ B (selisih = irisan dengan komplemen).", "opsi": "1,2,3,4,5,6,7,8,9,10"}, {"level": "Dasar", "poin": 10, "hadiah": "", "waktu": 60, "keterangan": "Prinsip Inklusi-Eksklusi", "tipe": "isian", "teorema": "Di sebuah gedung ada 1467 mahasiswa. Sebanyak 97 mempelajari Kalkulus, 68 mempelajari Logika, dan 12 mempelajari keduanya. Berapa orang yang tidak mempelajari keduanya?", "petunjuk": "Ketik jawabanmu (angka saja, tanpa spasi atau titik):", "jawaban": "1314", "acak": "", "penjelasan": "Dengan PIE, |K ∪ L| = 97 + 68 − 12 = 153. Yang tidak mempelajari keduanya adalah komplemennya: 1467 − 153 = **1314**.", "opsi": ""}, {"level": "Dasar", "poin": 10, "hadiah": "", "waktu": 45, "keterangan": "Partisi Himpunan", "tipe": "isian", "teorema": "Jika {A₁, A₂, A₃} adalah partisi dari himpunan A dengan |A₁| = 12, |A₂| = 7, dan |A₃| = 9, berapakah |A|?", "petunjuk": "Ketik jawabanmu (angka saja, tanpa spasi atau titik):", "jawaban": "28", "acak": "", "penjelasan": "Blok-blok partisi saling lepas dan gabungannya adalah A, sehingga |A| = 12 + 7 + 9 = **28**, tanpa pengurangan irisan.", "opsi": ""}, {"level": "Dasar", "poin": 10, "hadiah": "", "waktu": 45, "keterangan": "Produk Kartesius", "tipe": "pilihan", "teorema": "Diketahui A = {1, 2} dan B = {3}. Manakah pernyataan yang benar?", "petunjuk": "Pilih satu jawaban yang paling tepat:", "jawaban": "2", "acak": "", "penjelasan": "Pada pasangan terurut **urutan penting**: (1, 3) ≠ (3, 1). Jumlah pasangannya memang sama (|A| · |B| = 2), tetapi isinya berbeda.", "opsi": "A × B = B × A, karena keduanya berisi dua pasangan terurut;;A × B = {(1, 3), (2, 3)} dan B × A = {(3, 1), (3, 2)}, sehingga A × B ≠ B × A;;A × B = {(1, 3), (2, 3)} dan B × A = {(1, 3), (2, 3)};;A × B hanya berisi satu pasangan terurut, karena B hanya punya satu anggota"}, {"level": "Dasar", "poin": 10, "hadiah": "", "waktu": 60, "keterangan": "Gabungan yang Diperumum", "tipe": "rakit", "teorema": "Diberikan Aᵢ = {x | x bilangan ganjil dan x ≤ 2i}. Tentukan A₃ ⊕ A₅.", "petunjuk": "Ketuk semua anggota yang termasuk dalam hasilnya:", "jawaban": "7,9", "acak": "", "penjelasan": "A₃ = {1, 3, 5} dan A₅ = {1, 3, 5, 7, 9}. Anggota bersama (1, 3, 5) keluar, sehingga A₃ ⊕ A₅ = {7, 9}.", "opsi": "1,2,3,4,5,6,7,8,9,10"}, {"level": "Dasar", "poin": 10, "hadiah": "", "waktu": 45, "keterangan": "Partisi Himpunan", "tipe": "pilihan", "teorema": "Mengapa {{c, o, m, b}, {u, s}, {r}} bukan partisi dari S = {u, m, b, r, o, k, c, s}?", "petunjuk": "Pilih satu jawaban yang paling tepat:", "jawaban": "1", "acak": "", "penjelasan": "Partisi harus **menutupi seluruh himpunan**. Gabungan ketiga blok hanya {c, o, m, b, u, s, r}, sehingga huruf k tertinggal.", "opsi": "Huruf k ∈ S tidak ada di blok mana pun (syarat 2 gagal);;Ada blok yang kosong (syarat 1 gagal);;Ada dua blok yang beririsan (syarat 3 gagal);;Ada huruf di dalam blok yang bukan anggota S"}, {"level": "Dasar", "poin": 10, "hadiah": "", "waktu": 45, "keterangan": "Partisi Himpunan", "tipe": "pilihan", "teorema": "Apakah {{b, o, o, k}, {r, u, m}, {c, s}} merupakan partisi dari S = {u, m, b, r, o, k, c, s}?", "petunjuk": "Pilih satu jawaban yang paling tepat:", "jawaban": "1", "acak": "", "penjelasan": "Himpunan tidak mempedulikan pengulangan, jadi {b, o, o, k} = {b, o, k}. Setelah disederhanakan, ketiga blok tidak kosong, gabungannya S, dan saling lepas.", "opsi": "Ya, karena {b, o, o, k} = {b, o, k} dan ketiga syarat partisi terpenuhi;;Tidak, karena huruf o muncul dua kali sehingga blok tidak saling lepas;;Tidak, karena huruf o yang ganda membuat gabungan blok tidak sama dengan S;;Tidak, karena banyaknya blok harus genap"}, {"level": "Menengah", "poin": 20, "hadiah": "", "waktu": 90, "keterangan": "Operasi Himpunan", "tipe": "rakit", "teorema": "Diketahui S = {1, 2, …, 12}, A = {x | x kelipatan 3}, dan B = {x | x genap}. Tentukan (A ∪ B)ᶜ.", "petunjuk": "Ketuk semua anggota yang termasuk dalam hasilnya:", "jawaban": "1,5,7,11", "acak": "", "penjelasan": "A = {3, 6, 9, 12} dan B = {2, 4, 6, 8, 10, 12}, sehingga A ∪ B = {2, 3, 4, 6, 8, 9, 10, 12}. Komplemennya: {1, 5, 7, 11}.", "opsi": "1,2,3,4,5,6,7,8,9,10,11,12"}, {"level": "Menengah", "poin": 20, "hadiah": "", "waktu": 60, "keterangan": "Beda Simetris", "tipe": "pilihan", "teorema": "Manakah ekspresi berikut yang TIDAK sama dengan A ⊕ B?", "petunjuk": "Pilih satu jawaban yang paling tepat:", "jawaban": "3", "acak": "", "penjelasan": "(A ∖ B) dan (B ∖ A) saling lepas, jadi irisannya selalu ∅. Ketiga ekspresi lain adalah bentuk yang setara dengan A ⊕ B.", "opsi": "(A ∖ B) ∪ (B ∖ A);;(A ∪ B) ∖ (A ∩ B);;(A ∖ B) ∩ (B ∖ A);;(A ∪ B) ∩ (Aᶜ ∪ Bᶜ)"}, {"level": "Menengah", "poin": 20, "hadiah": "", "waktu": 75, "keterangan": "Bukti Himpunan", "tipe": "pilihan", "teorema": "Pada bukti teorema \"Jika A ∩ B = ∅ dan A ⊆ (B ∪ C), maka A ⊆ C\", diambil x ∈ A sehingga x ∈ B ∪ C. Apa alasan yang membuat x ∈ C?", "petunjuk": "Pilih satu jawaban yang paling tepat:", "jawaban": "1", "acak": "", "penjelasan": "Pola bukti: **eliminasi kemungkinan**. Dari x ∈ B atau x ∈ C, kemungkinan x ∈ B dicoret oleh A ∩ B = ∅, sehingga tersisa x ∈ C.", "opsi": "Karena A ∩ B = ∅ maka x ∉ B, dan karena x ∈ B atau x ∈ C, haruslah x ∈ C;;Karena A ⊆ B ∪ C, maka otomatis A ⊆ C;;Karena x ∈ A dan C ⊆ A;;Karena B ∩ C = ∅, maka x ∈ C"}, {"level": "Menengah", "poin": 20, "hadiah": "", "waktu": 90, "keterangan": "Prinsip Inklusi-Eksklusi", "tipe": "isian", "teorema": "Di suatu gedung, 115 mahasiswa belajar Logika (L), 71 belajar Kalkulus (K), dan 56 belajar Algoritma (A). Sebanyak 25 belajar L dan K, 14 belajar L dan A, serta 9 belajar K dan A. Jika 196 mahasiswa belajar paling sedikit satu dari ketiganya, berapa yang belajar ketiganya?", "petunjuk": "Ketik jawabanmu (angka saja, tanpa spasi atau titik):", "jawaban": "2", "acak": "", "penjelasan": "196 = 115 + 71 + 56 − (25 + 14 + 9) + x, sehingga 196 = 194 + x dan x = **2**.", "opsi": ""}, {"level": "Menengah", "poin": 20, "hadiah": "", "waktu": 60, "keterangan": "Partisi Himpunan", "tipe": "pilihan", "teorema": "Perhatikan koleksi {{1, 2, 3, 4}, {4, 5, 6}, {6, 7, 8}, {8, 9, 10}} pada A = {1, 2, …, 10}. Syarat partisi manakah yang dilanggar?", "petunjuk": "Pilih satu jawaban yang paling tepat:", "jawaban": "3", "acak": "", "penjelasan": "Gabungannya memang A dan tidak ada blok kosong, tetapi angka 4, 6, dan 8 muncul di dua blok sehingga blok-blok itu **tidak saling lepas**.", "opsi": "Syarat 1: ada blok yang kosong;;Syarat 2: gabungan blok-blok tidak sama dengan A;;Syarat 3: ada blok yang tidak saling lepas;;Tidak ada, koleksi tersebut adalah partisi"}, {"level": "Menengah", "poin": 20, "hadiah": "", "waktu": 60, "keterangan": "Prinsip Inklusi-Eksklusi", "tipe": "isian", "teorema": "Diketahui |A| = 12, |B| = 9, dan |A ∩ B| = 4. Berapakah |A ⊕ B|?", "petunjuk": "Ketik jawabanmu (angka saja, tanpa spasi atau titik):", "jawaban": "13", "acak": "", "penjelasan": "|A ⊕ B| = |A| + |B| − 2|A ∩ B| = 12 + 9 − 8 = **13**. Irisan dikurangkan **dua kali**.", "opsi": ""}, {"level": "Menengah", "poin": 20, "hadiah": "", "waktu": 75, "keterangan": "Partisi Himpunan", "tipe": "multi", "teorema": "Diberikan S = {u, m, b, r, o, k, c, s}. Pilih SEMUA koleksi berikut yang merupakan partisi dari S.", "petunjuk": "Pilih SEMUA jawaban yang benar (bisa lebih dari satu):", "jawaban": "1,3,5", "acak": "tidak", "penjelasan": "Partisi: **A**, **C**, dan **E**. B gagal karena huruf k hilang. D gagal karena ada blok ∅. F gagal karena t ∉ S. E sah: satu blok berisi seluruh S adalah partisi trivial.", "opsi": "{{m, o, c, k}, {r, u, b, s}};;{{c, o, m, b}, {u, s}, {r}};;{{b, o, o, k}, {r, u, m}, {c, s}};;{{u, m, b}, {r, o, c, k, s}, ∅};;{{u, m, b, r, o, c, k, s}};;{{b, r, o, c, k}, {m, u, s, t}}"}, {"level": "Menengah", "poin": 20, "hadiah": "", "waktu": 90, "keterangan": "Operasi Himpunan", "tipe": "rakit", "teorema": "Diketahui S = {0, 1, …, 10}, A = {0, 2, 4, 6, 8, 10}, B = {0, 1, …, 6}, dan C = {4, 5, …, 10}. Tentukan (A ⊕ B) ⊕ C.", "petunjuk": "Ketuk semua anggota yang termasuk dalam hasilnya:", "jawaban": "1,3,4,6,7,9", "acak": "", "penjelasan": "Pertama, A ⊕ B = {1, 3, 5, 8, 10}. Lalu ⊕ dengan C: yang ada di keduanya (5, 8, 10) keluar, sedangkan yang hanya di satu himpunan masuk. Hasil: {1, 3, 4, 6, 7, 9}.", "opsi": "0,1,2,3,4,5,6,7,8,9,10"}, {"level": "Menengah", "poin": 20, "hadiah": "", "waktu": 90, "keterangan": "Operasi Himpunan", "tipe": "rakit", "teorema": "Diketahui S = {0, 1, …, 10}, A = {x | x genap}, B = {x | x < 7}, dan C = {x | x > 3}. Tentukan A ∖ (B ∖ C).", "petunjuk": "Ketuk semua anggota yang termasuk dalam hasilnya:", "jawaban": "4,6,8,10", "acak": "", "penjelasan": "A = {0, 2, 4, 6, 8, 10} dan B ∖ C = {0, 1, 2, 3}. Maka A ∖ (B ∖ C) = {4, 6, 8, 10}.", "opsi": "0,1,2,3,4,5,6,7,8,9,10"}, {"level": "Menengah", "poin": 20, "hadiah": "", "waktu": 75, "keterangan": "Sifat Operasi Himpunan", "tipe": "multi", "teorema": "Pada semesta S dan himpunan sembarang A dan B, pilih SEMUA pernyataan yang benar.", "petunjuk": "Pilih SEMUA jawaban yang benar (bisa lebih dari satu):", "jawaban": "2,4,5", "acak": "tidak", "penjelasan": "Benar: **B** (⊕ komutatif), **D** (komplemen ganda), **E** (A ⊕ ∅ = A). Salah: A dan C karena selisih dan produk kartesius tidak komutatif, serta F karena A ⊕ S = Aᶜ.", "opsi": "A ∖ B = B ∖ A;;A ⊕ B = B ⊕ A;;A × B = B × A;;(Aᶜ)ᶜ = A;;A ⊕ ∅ = A;;A ⊕ S = A"}, {"level": "Sulit", "poin": 30, "hadiah": "", "waktu": 120, "keterangan": "Hukum De Morgan", "tipe": "rakit", "teorema": "Diketahui S = {1, 2, …, 10}, A = {1, 2, 3, 4, 5}, dan B = {4, 5, 6, 7}. Tentukan Aᶜ ∩ Bᶜ.", "petunjuk": "Ketuk semua anggota yang termasuk dalam hasilnya:", "jawaban": "8,9,10", "acak": "", "penjelasan": "Aᶜ = {6, 7, 8, 9, 10} dan Bᶜ = {1, 2, 3, 8, 9, 10}, sehingga Aᶜ ∩ Bᶜ = {8, 9, 10}. Hasil ini sama dengan (A ∪ B)ᶜ, sesuai Hukum De Morgan.", "opsi": "1,2,3,4,5,6,7,8,9,10"}, {"level": "Sulit", "poin": 30, "hadiah": "", "waktu": 90, "keterangan": "Cari Kesalahan", "tipe": "pilihan", "teorema": "Seorang mahasiswa \"membuktikan\" A ∩ (B ∪ C) = (A ∩ B) ∩ (A ∩ C) sebagai berikut:\n(1) x ∈ A ∩ (B ∪ C) ⇔ (x ∈ A) ∧ (x ∈ B ∪ C)\n(2) ⇔ (x ∈ A) ∧ ((x ∈ B) ∧ (x ∈ C))\n(3) ⇔ ((x ∈ A) ∧ (x ∈ B)) ∧ ((x ∈ A) ∧ (x ∈ C))\n(4) ⇔ x ∈ (A ∩ B) ∩ (A ∩ C)\nDi langkah manakah terjadi kesalahan?", "petunjuk": "Pilih satu jawaban yang paling tepat:", "jawaban": "2", "acak": "tidak", "penjelasan": "x ∈ B ∪ C berarti (x ∈ B) **∨** (x ∈ C), bukan ∧. Hasil yang benar adalah A ∩ (B ∪ C) = (A ∩ B) ∪ (A ∩ C).", "opsi": "Langkah (1);;Langkah (2);;Langkah (3);;Langkah (4)"}, {"level": "Sulit", "poin": 30, "hadiah": "", "waktu": 90, "keterangan": "Sifat Absorpsi", "tipe": "multi", "teorema": "Pilih SEMUA ekspresi berikut yang selalu sama dengan A, untuk himpunan sembarang A dan B.", "petunjuk": "Pilih SEMUA jawaban yang benar (bisa lebih dari satu):", "jawaban": "1,2,3", "acak": "tidak", "penjelasan": "Benar: **A** dan **B** (hukum absorpsi), serta **C** karena A ∖ B ⊆ A. D sama dengan A ∖ B, E sama dengan A ∪ B, dan F sama dengan ∅.", "opsi": "A ∪ (A ∩ B);;A ∩ (A ∪ B);;A ∪ (A ∖ B);;A ∩ (A ∖ B);;A ∪ (B ∖ A);;A ∩ (B ∖ A)"}, {"level": "Sulit", "poin": 30, "hadiah": "", "waktu": 120, "keterangan": "Prinsip Inklusi-Eksklusi", "tipe": "isian", "teorema": "Diketahui |A ∪ B| = 30 dan |A ⊕ B| = 21. Berapakah |A| + |B|?", "petunjuk": "Ketik jawabanmu (angka saja, tanpa spasi atau titik):", "jawaban": "39", "acak": "", "penjelasan": "|A ⊕ B| = |A ∪ B| − |A ∩ B|, sehingga |A ∩ B| = 30 − 21 = 9. Dari PIE, |A| + |B| = |A ∪ B| + |A ∩ B| = 30 + 9 = **39**.", "opsi": ""}, {"level": "Sulit", "poin": 30, "hadiah": "", "waktu": 120, "keterangan": "Prinsip Inklusi-Eksklusi", "tipe": "isian", "teorema": "Dari 200 mahasiswa, 120 mengikuti Basis Data (B), 90 mengikuti Jaringan (J), dan 70 mengikuti Algoritma (A). Sebanyak 50 mengikuti B dan J, 40 mengikuti B dan A, 30 mengikuti J dan A, dan 20 mengikuti ketiganya. Berapa mahasiswa yang tidak mengikuti satu pun?", "petunjuk": "Ketik jawabanmu (angka saja, tanpa spasi atau titik):", "jawaban": "20", "acak": "", "penjelasan": "|B ∪ J ∪ A| = 120 + 90 + 70 − (50 + 40 + 30) + 20 = 180. Yang tidak mengikuti satu pun: 200 − 180 = **20**.", "opsi": ""}, {"level": "Sulit", "poin": 30, "hadiah": "", "waktu": 90, "keterangan": "Himpunan Bagian", "tipe": "multi", "teorema": "Diketahui A ⊆ B. Pilih SEMUA pernyataan yang pasti benar.", "petunjuk": "Pilih SEMUA jawaban yang benar (bisa lebih dari satu):", "jawaban": "1,2,3,4", "acak": "tidak", "penjelasan": "Benar: **A**, **B**, **C**, dan **D**. E salah karena B bisa lebih besar dari A. F salah: yang benar justru Bᶜ ⊆ Aᶜ (bentuk kontraposisi).", "opsi": "A ∩ B = A;;A ∪ B = B;;A ∖ B = ∅;;Bᶜ ⊆ Aᶜ;;B ⊆ A;;Aᶜ ⊆ Bᶜ"}, {"level": "Sulit", "poin": 30, "hadiah": "", "waktu": 90, "keterangan": "Cari Kesalahan", "tipe": "pilihan", "teorema": "Seorang mahasiswa membuktikan (A ∪ B)ᶜ = Aᶜ ∪ Bᶜ sebagai berikut:\n(1) x ∈ (A ∪ B)ᶜ ⇔ x ∉ A ∪ B\n(2) ⇔ ¬((x ∈ A) ∨ (x ∈ B))\n(3) ⇔ (x ∉ A) ∨ (x ∉ B)\n(4) ⇔ x ∈ Aᶜ ∪ Bᶜ\nDi langkah manakah kesalahan terjadi?", "petunjuk": "Pilih satu jawaban yang paling tepat:", "jawaban": "3", "acak": "tidak", "penjelasan": "Hukum De Morgan: ¬(p ∨ q) ≡ ¬p **∧** ¬q. Jadi langkah (3) seharusnya memakai ∧, dan hasil yang benar adalah (A ∪ B)ᶜ = Aᶜ ∩ Bᶜ.", "opsi": "Langkah (1);;Langkah (2);;Langkah (3);;Langkah (4)"}, {"level": "Sulit", "poin": 30, "hadiah": "", "waktu": 120, "keterangan": "Operasi Himpunan", "tipe": "rakit", "teorema": "Diketahui S = {1, 2, …, 12}, A = {x | x kelipatan 2}, B = {x | x kelipatan 3}, dan C = {x | x ≤ 6}. Tentukan A ⊕ (B ∩ C).", "petunjuk": "Ketuk semua anggota yang termasuk dalam hasilnya:", "jawaban": "2,3,4,8,10,12", "acak": "", "penjelasan": "A = {2, 4, 6, 8, 10, 12} dan B ∩ C = {3, 6}. Angka 6 ada di keduanya sehingga keluar, sedangkan 3 hanya ada di B ∩ C. Hasil: {2, 3, 4, 8, 10, 12}.", "opsi": "1,2,3,4,5,6,7,8,9,10,11,12"}, {"level": "Sulit", "poin": 30, "hadiah": "", "waktu": 90, "keterangan": "Identitas Himpunan", "tipe": "multi", "teorema": "Pilih SEMUA identitas himpunan berikut yang benar untuk himpunan sembarang A, B, dan C.", "petunjuk": "Pilih SEMUA jawaban yang benar (bisa lebih dari satu):", "jawaban": "1,3,5,6", "acak": "tidak", "penjelasan": "Benar: **A**, **C**, **E**, dan **F**. B salah: seharusnya A ∖ (B ∩ C) = (A ∖ B) ∪ (A ∖ C). D salah: seharusnya A ∪ (B ∩ C) = (A ∪ B) ∩ (A ∪ C).", "opsi": "A ∖ (B ∪ C) = (A ∖ B) ∩ (A ∖ C);;A ∖ (B ∩ C) = (A ∖ B) ∩ (A ∖ C);;(A ∩ B)ᶜ = Aᶜ ∪ Bᶜ;;A ∪ (B ∩ C) = (A ∪ B) ∩ C;;A ∩ (A ∪ B) = A;;A ⊕ B = (A ∪ B) ∖ (A ∩ B)"}, {"level": "Sulit", "poin": 30, "hadiah": "", "waktu": 120, "keterangan": "Partisi Himpunan", "tipe": "isian", "teorema": "Misalkan {A₁, A₂, A₃} adalah partisi dari himpunan berhingga A dengan |A₁| = 2|A₂| dan |A₃| = 3|A₂|. Jika |A| = 36, berapakah |A₃|?", "petunjuk": "Ketik jawabanmu (angka saja, tanpa spasi atau titik):", "jawaban": "18", "acak": "", "penjelasan": "Misalkan |A₂| = x. Karena blok partisi saling lepas, |A| = 2x + x + 3x = 6x = 36, sehingga x = 6 dan |A₃| = 3 · 6 = **18**.", "opsi": ""}];
 
 const DIFF_LABEL = { easy:"DASAR", med:"MENENGAH", hard:"SULIT" };
 const DEFAULT_TIME = { easy:60, med:90, hard:120 };
@@ -560,17 +598,52 @@ function esc(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').rep
 // teks aman; **tebal** di Sheet jadi huruf tebal
 function fmt(t){ return esc(t || '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'); }
 
+function normType(v){
+  const t = (v || '').toLowerCase().trim();
+  if (!t || /^(urut|susun)/.test(t)) return 'urut';
+  if (/^(pilihan|pg|pilgan)/.test(t)) return 'pg';
+  if (/^(multi|pilih semua|centang)/.test(t)) return 'multi';
+  if (/^(isi|ketik)/.test(t)) return 'isi';
+  if (/^(rakit|ketuk)/.test(t)) return 'rakit';
+  return null;
+}
+// pilihan ganda & pilih-semua: opsi dipisah ";;" · rakit: opsi dipisah koma
+function splitOpts(v, type){
+  const s = String(v || '');
+  return (type === 'rakit' ? s.split(',') : s.split(';;')).map(x => x.trim()).filter(Boolean);
+}
+function isErrCell(t){ return /^#(ERROR!|NAME\?|VALUE!|REF!|N\/A|DIV\/0!|NUM!)/.test(t); }
+
 function rowsToQuestions(objs){
   const out = [];
   objs.forEach(o => {
     const f = (o.teorema || o.soal || '').trim();
-    // semua kolom "langkah1", "langkah2", ... (boleh ditambah sampai berapa pun), diurutkan sesuai nomornya
-    const stepKeys = Object.keys(o)
-      .filter(k => /^langkah\s*\d+$/.test(k))
-      .sort((a, b) => parseInt(a.replace(/\D/g, ''), 10) - parseInt(b.replace(/\D/g, ''), 10));
-    const steps = stepKeys.map(k => String(o[k] || '').trim()).filter(Boolean);
-    if (!f || steps.length < 2) return;            // baris tidak valid dilewati
-    if ([f, ...steps].some(t => /^#(ERROR!|NAME\?|VALUE!|REF!|N\/A|DIV\/0!|NUM!)/.test(t))){
+    const type = normType(o.tipe);
+    if (!f || !type) return;                         // baris kosong / tipe tidak dikenal dilewati
+    let steps = [], opts = [], ans = [], shuffle = true;
+    if (type === 'urut'){
+      // semua kolom "langkah1", "langkah2", ... diurutkan sesuai nomornya
+      const stepKeys = Object.keys(o)
+        .filter(k => /^langkah\s*\d+$/.test(k))
+        .sort((a, b) => parseInt(a.replace(/\D/g, ''), 10) - parseInt(b.replace(/\D/g, ''), 10));
+      steps = stepKeys.map(k => String(o[k] || '').trim()).filter(Boolean);
+      if (steps.length < 2) return;
+    } else if (type === 'pg' || type === 'multi'){
+      opts = splitOpts(o.opsi, type);
+      ans = String(o.jawaban || '').split(/[,;\s]+/).map(x => parseInt(x, 10) - 1).filter(n => !isNaN(n));
+      shuffle = !/^(tidak|no|0|false)/i.test((o.acak || '').trim());
+      if (opts.length < 2 || !ans.length || ans.some(n => n < 0 || n >= opts.length) || (type === 'pg' && ans.length !== 1)){
+        skippedRows.push(f); return;
+      }
+    } else if (type === 'isi'){
+      ans = String(o.jawaban || '').split(';;').map(x => x.trim()).filter(Boolean);
+      if (!ans.length){ skippedRows.push(f); return; }
+    } else if (type === 'rakit'){
+      opts = splitOpts(o.opsi, 'rakit');
+      ans = splitOpts(o.jawaban, 'rakit');
+      if (opts.length < 2 || ans.some(x => !opts.includes(x))){ skippedRows.push(f); return; }
+    }
+    if ([f, ...steps, ...opts, ...ans].some(isErrCell)){
       skippedRows.push(f);                          // ada sel error dari Google Sheets (mis. sel diawali "=")
       return;
     }
@@ -580,13 +653,13 @@ function rowsToQuestions(objs){
     const pts = parseInt(o.poin, 10);
     const time = parseInt(o.waktu, 10);
     out.push({
-      diff, levelLabel, levelCls,
+      type, diff, levelLabel, levelCls,
       pts: isNaN(pts) ? 10 : pts,
       prize: (o.hadiah || '').trim(),
       time: (!isNaN(time) && time > 0) ? time : DEFAULT_TIME[diff],
       info: (o.keterangan || '').trim(),
       prompt: (o.petunjuk || '').trim(),
-      f, steps,
+      f, steps, opts, ans, shuffle,
       explain: fmt(o.penjelasan)
     });
   });
@@ -912,20 +985,29 @@ function openQuestion(i){
   currentIdx = i;
   answered = false;
   const q = QUESTIONS[i];
-  el('qtag').innerHTML = `KARTU <b>${String(i+1).padStart(2,'0')}</b>` + (q.levelLabel ? `<span class="lvl lvl-${q.levelCls}">${esc(q.levelLabel)}</span>` : '');
+  el('qtag').innerHTML = `KARTU <b>${String(i+1).padStart(2,'0')}</b>` +
+    (q.levelLabel ? `<span class="lvl lvl-${q.levelCls}">${esc(q.levelLabel)}</span>` : '') +
+    `<span class="lvl lvl-other">${TYPE_LABEL[q.type]}</span>`;
   const ab = el('assign-box');
   ab.textContent = q.info;
   ab.style.display = q.info ? 'inline-block' : 'none';
-  el('qprompt').textContent = q.prompt || "Susun langkah-langkah bukti dari teorema berikut dengan urutan yang benar:";
+  el('qprompt').textContent = q.prompt || TYPE_PROMPT[q.type];
   el('qformula').textContent = q.f;
+  el('qformula').style.textAlign = q.f.includes('\n') ? 'left' : '';
 
   el('feedback').classList.remove('show');
   el('btn-back').classList.remove('show');
   el('explain-box').classList.remove('show');
   el('btn-explain').textContent = 'TAMPILKAN PENJELASAN ⌄';
-  order = [];
-  poolOrder = shuffledIdx(q.steps.length);
-  renderOrder(false);
+  el('order-wrap').classList.toggle('hidden', q.type !== 'urut');
+  el('alt-wrap').classList.toggle('hidden', q.type === 'urut');
+  if (q.type === 'urut'){
+    order = [];
+    poolOrder = shuffledIdx(q.steps.length);
+    renderOrder(false);
+  } else {
+    initAlt(q);
+  }
 
   showScreen('question');
 
@@ -1031,38 +1113,191 @@ function resetOrder(){
   renderOrder(false);
 }
 
+// =====================================================
+//  JENIS SOAL LAIN: pilihan ganda, pilih semua, isian, rakit himpunan
+// =====================================================
+let altOrder = [], altSel = new Set(), altText = '';
+const TYPE_LABEL = { urut:'URUTKAN', pg:'PILIHAN GANDA', multi:'PILIH SEMUA', isi:'ISIAN', rakit:'RAKIT HIMPUNAN' };
+const TYPE_PROMPT = {
+  urut:  "Susun langkah-langkah bukti dari teorema berikut dengan urutan yang benar:",
+  pg:    "Pilih satu jawaban yang paling tepat:",
+  multi: "Pilih SEMUA jawaban yang benar (bisa lebih dari satu):",
+  isi:   "Ketik jawabanmu (angka saja, tanpa spasi atau titik):",
+  rakit: "Ketuk semua anggota yang termasuk dalam hasilnya:"
+};
+
+function initAlt(q){
+  altSel = new Set();
+  altText = '';
+  altOrder = (q.type === 'pg' || q.type === 'multi')
+    ? (q.shuffle ? shuffledIdx(q.opts.length) : [...Array(q.opts.length).keys()])
+    : [];
+  renderAlt(q, false, false);
+}
+
+function normAns(v){ return String(v == null ? '' : v).toLowerCase().replace(/\s+/g, '').replace(/[−–—]/g, '-'); }
+function sameAns(a, b){
+  const num = /^-?\d+([.,]\d+)?$/;
+  if (num.test(a) && num.test(b)) return Number(a.replace(',', '.')) === Number(b.replace(',', '.'));
+  return a === b;
+}
+function gradeAlt(q){
+  if (q.type === 'pg' || q.type === 'multi'){
+    const key = [...q.ans].sort((x, y) => x - y).join(',');
+    return key === [...altSel].sort((x, y) => x - y).join(',');
+  }
+  if (q.type === 'rakit'){
+    const key = [...new Set(q.ans)].sort().join('\u0001');
+    return key === [...altSel].sort().join('\u0001');
+  }
+  const typed = normAns(altText);
+  return q.ans.some(x => sameAns(typed, normAns(x)));
+}
+
+function renderAlt(q, final, ok){
+  const box = el('alt-wrap');
+  box.innerHTML = '';
+  if (q.type === 'pg' || q.type === 'multi'){
+    const wrap = document.createElement('div');
+    wrap.className = 'opts';
+    altOrder.forEach((oi, pos) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'opt';
+      b.innerHTML = `<span class="k">${String.fromCharCode(65 + pos)}</span><span class="t">${fmt(q.opts[oi])}</span>`;
+      const isAns = q.ans.includes(oi), isSel = altSel.has(oi);
+      if (final){
+        b.disabled = true;
+        if (isAns && isSel) b.classList.add('ok');
+        else if (isAns) b.classList.add('miss');
+        else if (isSel) b.classList.add('bad');
+      } else {
+        if (isSel) b.classList.add('sel');
+        b.onclick = () => {
+          if (answered) return;
+          if (q.type === 'pg'){ altSel = new Set([oi]); sfxTap(); answer('submit'); }
+          else { if (altSel.has(oi)) altSel.delete(oi); else altSel.add(oi); sfxTap(); renderAlt(q, false, false); }
+        };
+      }
+      wrap.appendChild(b);
+    });
+    box.appendChild(wrap);
+  } else if (q.type === 'rakit'){
+    const wrap = document.createElement('div');
+    wrap.className = 'elems';
+    q.opts.forEach(v => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'elem';
+      b.textContent = v;
+      const isAns = q.ans.includes(v), isSel = altSel.has(v);
+      if (final){
+        b.disabled = true;
+        if (isAns && isSel) b.classList.add('ok');
+        else if (isAns) b.classList.add('miss');
+        else if (isSel) b.classList.add('bad');
+      } else {
+        if (isSel) b.classList.add('sel');
+        b.onclick = () => {
+          if (answered) return;
+          if (altSel.has(v)) altSel.delete(v); else altSel.add(v);
+          sfxTap(); renderAlt(q, false, false);
+        };
+      }
+      wrap.appendChild(b);
+    });
+    box.appendChild(wrap);
+  } else {
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.id = 'fill';
+    inp.className = 'fill-box';
+    inp.setAttribute('autocomplete', 'off');
+    inp.setAttribute('inputmode', 'text');
+    inp.setAttribute('placeholder', 'Ketik jawabanmu…');
+    if (final){
+      inp.value = altText;
+      inp.disabled = true;
+      inp.classList.add(ok ? 'ok' : 'bad');
+    } else {
+      inp.addEventListener('input', () => { const lk = el('btn-lock'); if (lk) lk.disabled = !inp.value.trim(); });
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter' && inp.value.trim() && !answered) answer('submit'); });
+    }
+    box.appendChild(inp);
+  }
+  if (!final && q.type !== 'pg'){
+    const row = document.createElement('div');
+    row.className = 'alt-actions';
+    if (q.type === 'rakit'){
+      const c = document.createElement('span');
+      c.className = 'sel-count';
+      c.textContent = `TERPILIH: ${altSel.size}`;
+      row.appendChild(c);
+    }
+    const lock = document.createElement('button');
+    lock.type = 'button';
+    lock.id = 'btn-lock';
+    lock.className = 'check-btn';
+    lock.textContent = 'KUNCI JAWABAN ✓';
+    lock.disabled = (q.type === 'multi') ? altSel.size === 0 : (q.type === 'isi');
+    lock.onclick = () => { if (!answered) answer('submit'); };
+    row.appendChild(lock);
+    box.appendChild(row);
+  }
+}
+
+function altKeyHtml(q){
+  if (q.type === 'pg') return '<b>Jawaban yang benar:</b> ' + fmt(q.opts[q.ans[0]]);
+  if (q.type === 'multi'){
+    const letters = q.ans.map(oi => ({ oi, pos: altOrder.indexOf(oi) })).sort((x, y) => x.pos - y.pos);
+    return '<b>Jawaban yang benar:</b><ul class="answer-key">' +
+      letters.map(x => `<li><b>${String.fromCharCode(65 + x.pos)}.</b> ${fmt(q.opts[x.oi])}</li>`).join('') + '</ul>';
+  }
+  if (q.type === 'isi') return '<b>Jawaban yang benar:</b> ' + esc(q.ans.join('  atau  '));
+  const members = q.opts.filter(v => q.ans.includes(v));
+  return '<b>Anggota hasilnya:</b> ' + (members.length ? '{' + esc(members.join(', ')) + '}' : '∅ (himpunan kosong)');
+}
+
 function answer(how){
   if (answered) return;
   answered = true;
   clearInterval(timerHandle);
   const q = QUESTIONS[currentIdx];
-  const n = q.steps.length;
   const isTimeout = how === null;
-  const okCount = order.filter((s, pos) => s === pos).length;
-  const isCorrect = !isTimeout && order.length === n && okCount === n;
   stopDrone();
-  if (isTimeout) sfxTimeout(); else if (isCorrect) sfxCorrect(); else sfxWrong();
 
-  renderOrder(true);
+  let isCorrect = false, detail = '', keyHtml = '';
+  if (q.type === 'urut'){
+    const n = q.steps.length;
+    const okCount = order.filter((s, pos) => s === pos).length;
+    isCorrect = !isTimeout && order.length === n && okCount === n;
+    detail = ` · ${okCount} dari ${n} langkah di posisi yang benar`;
+    renderOrder(true);
+    keyHtml = '<b>Urutan yang benar:</b><ol class="answer-key">' +
+      q.steps.map(s => `<li>${fmt(s)}</li>`).join('') + '</ol>';
+  } else {
+    if (q.type === 'isi'){ const inp = el('fill'); altText = inp ? String(inp.value || '') : ''; }
+    isCorrect = !isTimeout && gradeAlt(q);
+    renderAlt(q, true, isCorrect);
+    keyHtml = altKeyHtml(q);
+  }
+  if (isTimeout) sfxTimeout(); else if (isCorrect) sfxCorrect(); else sfxWrong();
 
   states[currentIdx] = isCorrect;
   if (isCorrect) score += q.pts;
 
   const verdict = el('verdict-txt');
   if (isTimeout){
-    verdict.textContent = `WAKTU HABIS · ${okCount} dari ${n} langkah di posisi yang benar`;
+    verdict.textContent = 'WAKTU HABIS' + detail;
     verdict.className = "verdict no";
   } else if (isCorrect){
-    verdict.textContent = q.prize ? `TEPAT! Hadiahmu: ${q.prize}` : "TEPAT! Semua langkah sudah urut.";
+    verdict.textContent = q.prize ? `TEPAT! Hadiahmu: ${q.prize}` : (q.type === 'urut' ? "TEPAT! Semua langkah sudah urut." : "TEPAT!");
     verdict.className = "verdict ok";
   } else {
-    verdict.textContent = `MELESET · ${okCount} dari ${n} langkah di posisi yang benar`;
+    verdict.textContent = 'MELESET' + detail;
     verdict.className = "verdict no";
   }
-  el('explain-txt').innerHTML =
-    '<b>Urutan yang benar:</b><ol class="answer-key">' +
-    q.steps.map(s => `<li>${fmt(s)}</li>`).join('') + '</ol>' +
-    (q.explain ? `<div class="explain-extra">${q.explain}</div>` : '');
+  el('explain-txt').innerHTML = keyHtml + (q.explain ? `<div class="explain-extra">${q.explain}</div>` : '');
   el('feedback').classList.add('show');
   el('btn-back').classList.add('show');
 }
